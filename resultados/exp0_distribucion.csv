@@ -1,0 +1,8 @@
+clase,train,val,test,porcentaje_train
+Queratosis actínica,228,33,66,3.25
+Carcinoma basocelular,359,52,103,5.12
+Queratosis benigna,769,110,220,10.97
+Dermatofibroma,80,12,23,1.14
+Melanoma,779,111,223,11.12
+Nevus melanocítico,4693,671,1341,66.98
+Lesión vascular,99,14,29,1.41

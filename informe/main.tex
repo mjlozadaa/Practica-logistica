@@ -1,0 +1,126 @@
+% Informe IEEE (máximo 6 páginas). En Overleaf, subir este archivo, refs.bib
+% y el contenido de resultados/ en una carpeta llamada "resultados".
+% Las líneas "% ESCRIBIR" indican qué falta redactar.
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,graphicx,cite}
+\graphicspath{{resultados/}{../resultados/}}
+\makeatletter
+\def\input@path{{resultados/}{../resultados/}}
+\makeatother
+
+% Marcador mientras no existan los resultados.
+\newcommand{\tabla}[1]{\IfFileExists{#1}{\resizebox{\columnwidth}{!}{\input{#1}}}{\fbox{Falta #1}}}
+\newcommand{\figura}[2][\columnwidth]{\IfFileExists{resultados/#2.pdf}{\includegraphics[width=#1]{#2}}{\IfFileExists{../resultados/#2.pdf}{\includegraphics[width=#1]{#2}}{\fbox{Falta #2}}}}
+
+\begin{document}
+
+\title{Comparación de representaciones LBP y HOG para clasificación dermatológica mediante regresión logística Uno vs Resto}
+
+\author{\IEEEauthorblockN{Nombre Apellido}
+\IEEEauthorblockA{Afiliación}
+\and
+\IEEEauthorblockN{Nombre Apellido}
+\IEEEauthorblockA{Afiliación}}
+
+\maketitle
+
+\begin{abstract}
+% ESCRIBIR al final (150-200 palabras): problema, método, mejor representación
+% con exactitud y F1 macro en test, conclusión central.
+\end{abstract}
+
+\section{Introducción}
+% ESCRIBIR: contexto, motivación, objetivo y contribución.
+
+\section{Trabajos relacionados}
+% ESCRIBIR: HOG y LBP como descriptores clásicos; OvR como estrategia estándar.
+HOG~\cite{dalal2005hog} y LBP~\cite{ojala2002lbp}.
+
+\section{Metodología}
+\subsection{Datos y preprocesamiento}
+DermaMNIST~\cite{yang2023medmnist} deriva de HAM10000~\cite{tschandl2018ham}.
+% ESCRIBIR: tamaño, clases, particiones, grises, [0,1], estandarización con
+% estadísticas de train, columna de unos y manejo del desbalance (justificar).
+
+\subsection{Extracción de características}
+% ESCRIBIR: parámetros exactos de LBP y HOG y dimensiones (784, 236, 324, 560).
+
+\subsection{Clasificador}
+% ESCRIBIR: explicar el esquema OvR y revisar que las fórmulas coincidan con el código.
+\begin{equation}
+\sigma(z)=\frac{1}{1+e^{-z}}, \qquad h_k(\mathbf{x})=\sigma(\boldsymbol\theta_k^{\top}\mathbf{x})
+\end{equation}
+\begin{multline}
+J(\boldsymbol\theta_k)=-\frac{1}{m}\sum_{i=1}^{m} w_i\left[y_i\ln h_i+(1-y_i)\ln(1-h_i)\right]\\
++\frac{\lambda}{2}\sum_{j\ge 1}\theta_{kj}^2
+\end{multline}
+\begin{equation}
+\nabla J=\frac{1}{m}\mathbf{X}^{\top}\left[\mathbf{w}\odot(\mathbf{h}-\mathbf{y})\right]+\lambda\,\tilde{\boldsymbol\theta}_k, \qquad
+\hat{y}=\arg\max_k h_k(\mathbf{x})
+\end{equation}
+donde $\tilde{\boldsymbol\theta}_k$ es $\boldsymbol\theta_k$ con el sesgo en cero; $w_i=1$ sin ponderación y $w_i=m/(2m_c)$ con ponderación, siendo $m_c$ el número de muestras de la clase binaria de la muestra $i$.
+
+\subsection{Hiperparámetros y métricas}
+% ESCRIBIR: valores probados, criterio de selección (F1 macro en validación) y
+% definición de exactitud, precisión, recall, F1, promedios y exactitud balanceada.
+
+\section{Resultados}
+\subsection{Comparación de representaciones}
+\begin{table}[!t]
+\caption{Métricas en validación por representación}
+\centering
+\tabla{tabla_representaciones.tex}
+\end{table}
+% ESCRIBIR: qué se observa (incluida la línea base). No incluir test aquí.
+
+\subsection{Efecto de los hiperparámetros}
+\begin{table}[!t]
+\caption{Mejor resultado en validación para cada combinación}
+\centering
+\tabla{tabla_hiperparametros.tex}
+\end{table}
+\begin{figure}[!t]
+\centering
+\figura{fig_lr}
+\caption{Efecto de la tasa de aprendizaje y las épocas.}
+\end{figure}
+\begin{figure}[!t]
+\centering
+\figura{fig_sobreajuste}
+\caption{Entropía en entrenamiento y validación.}
+\end{figure}
+% ESCRIBIR: efecto de lr, épocas y lambda; convergencia y sobreajuste.
+
+\subsection{Evaluación final en test}
+\begin{table}[!t]
+\caption{Métricas por clase en test}
+\centering
+\tabla{tabla_test_por_clase.tex}
+\end{table}
+\begin{figure}[!t]
+\centering
+\figura{fig_matriz_test}
+\caption{Matriz de confusión en test.}
+\end{figure}
+% ESCRIBIR: exactitud, F1 macro, F1 ponderado y exactitud balanceada
+% (ver resultados/exp3_test.json) y qué se observa.
+
+\subsection{Análisis de errores}
+% ESCRIBIR: 2-3 confusiones frecuentes, similitud visual y efecto del desbalance.
+
+\section{Discusión}
+% ESCRIBIR: por qué ganó la representación; clases difíciles y minoritarias;
+% validación frente a test y sobreajuste; métrica clínica prioritaria (recall de
+% melanoma, F1 macro o exactitud); información perdida al pasar a grises;
+% limitaciones y trabajo futuro.
+
+\section{Conclusiones}
+% ESCRIBIR: 3-5 frases, sin resultados nuevos.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
