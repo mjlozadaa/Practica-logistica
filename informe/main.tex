@@ -5,15 +5,17 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[spanish,es-tabla]{babel}
-\usepackage{amsmath,graphicx,cite}
+\usepackage{amsmath,graphicx,cite,adjustbox}
 \graphicspath{{resultados/}{../resultados/}}
 \makeatletter
 \def\input@path{{resultados/}{../resultados/}}
 \makeatother
 
-% Marcador mientras no existan los resultados.
-\newcommand{\tabla}[1]{\IfFileExists{#1}{\resizebox{\columnwidth}{!}{\input{#1}}}{\fbox{Falta #1}}}
-\newcommand{\figura}[2][\columnwidth]{\IfFileExists{resultados/#2.pdf}{\includegraphics[width=#1]{#2}}{\IfFileExists{../resultados/#2.pdf}{\includegraphics[width=#1]{#2}}{\fbox{Falta #2}}}}
+% Marcador mientras no existan los resultados. \detokenize permite mostrar
+% nombres con "_" sin error. Las tablas solo se reducen si exceden la columna.
+\newcommand{\falta}[1]{\fbox{Falta \texttt{\detokenize{#1}}}}
+\newcommand{\tabla}[1]{\IfFileExists{#1}{\adjustbox{max width=\columnwidth}{\input{#1}}}{\falta{#1}}}
+\newcommand{\figura}[2][\columnwidth]{\IfFileExists{resultados/#2.pdf}{\includegraphics[width=#1]{#2}}{\IfFileExists{../resultados/#2.pdf}{\includegraphics[width=#1]{#2}}{\falta{#2}}}}
 
 \begin{document}
 
@@ -96,6 +98,11 @@ donde $\tilde{\boldsymbol\theta}_k$ es $\boldsymbol\theta_k$ con el sesgo en cer
 
 \subsection{Evaluación final en test}
 \begin{table}[!t]
+\caption{Métricas globales de la configuración final}
+\centering
+\tabla{tabla_test_global.tex}
+\end{table}
+\begin{table}[!t]
 \caption{Métricas por clase en test}
 \centering
 \tabla{tabla_test_por_clase.tex}
@@ -105,17 +112,27 @@ donde $\tilde{\boldsymbol\theta}_k$ es $\boldsymbol\theta_k$ con el sesgo en cer
 \figura{fig_matriz_test}
 \caption{Matriz de confusión en test.}
 \end{figure}
-% ESCRIBIR: exactitud, F1 macro, F1 ponderado y exactitud balanceada
-% (ver resultados/exp3_test.json) y qué se observa.
+% ESCRIBIR: qué se observa en exactitud, F1 macro, F1 ponderado y exactitud
+% balanceada, y en la precisión y exhaustividad de cada clase.
 
 \subsection{Análisis de errores}
-% ESCRIBIR: 2-3 confusiones frecuentes, similitud visual y efecto del desbalance.
+% ESCRIBIR: 2-3 confusiones frecuentes de la matriz. ¿Qué clases se confunden?
+% ¿Tiene sentido clínico o visual? ¿Influye el desbalance?
 
 \section{Discusión}
-% ESCRIBIR: por qué ganó la representación; clases difíciles y minoritarias;
-% validación frente a test y sobreajuste; métrica clínica prioritaria (recall de
-% melanoma, F1 macro o exactitud); información perdida al pasar a grises;
-% limitaciones y trabajo futuro.
+% ESCRIBIR (0.5-1 página). "R1" a "R4" son las preguntas de reflexión del enunciado.
+% - R1 (Persona A): ¿por qué ganó esa representación? Relacionar la textura local
+%   (LBP) y los bordes (HOG) con los píxeles crudos. El enunciado plantea que HOG
+%   suele superar a LBP en lesiones: ¿ocurrió aquí? ¿Por qué sí o por qué no?
+% - R2 (Persona B): ¿qué clases costaron más y son las minoritarias? ¿OvR sesga
+%   hacia las clases con más muestras? ¿Cómo mitigarlo sin cambiar el algoritmo?
+%   Comparar con y sin ponderación.
+% - R3 (Persona B): en un entorno clínico, ¿priorizar exactitud, recall de
+%   melanoma o F1 macro? Justificar con los números.
+% - R4 (Persona A): ¿qué información se pierde al pasar a grises? ¿Habría ayudado
+%   el color?
+% - Juntas: ¿los hiperparámetros de validación funcionaron en test? ¿Hubo
+%   sobreajuste? Limitaciones (28x28, desbalance, sin aumentación) y trabajo futuro.
 
 \section{Conclusiones}
 % ESCRIBIR: 3-5 frases, sin resultados nuevos.

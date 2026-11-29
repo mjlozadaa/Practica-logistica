@@ -1,134 +1,99 @@
-# Plan de trabajo: Regresión Logística OvR en DermaMNIST (en parejas)
+# Plan de trabajo: Regresión Logística OvR en DermaMNIST
 
-**Plazo: lunes 30 de noviembre de 2026, 23:59.** Repo en GitHub + Colab. Ambas personas disponen de casi todo el día.
+**Entrega: lunes 30 de noviembre de 2026, 23:59.** Meta: subir todo antes de las 20:00.
+**Repo:** https://github.com/mjlozada2003/Practica-logistica
 
-**Estado (sáb 28):** el código, las pruebas, el notebook, el README y la base del informe ya están en esta carpeta. Las pruebas pasan y los scripts corren con datos sintéticos; **falta ejecutarlos con DermaMNIST**.
+## 1. De qué se trata
 
-## Dataset
+Clasificar 7 tipos de lesiones de piel (DermaMNIST, imágenes 28×28) con regresión logística Uno vs Resto hecha desde cero, y comparar 4 representaciones: píxeles, LBP, HOG y HOG+LBP.
 
-DermaMNIST es público; no hay que pedirlo ni subirlo al repo. La librería `medmnist` lo descarga desde Zenodo la primera vez:
+**Se entrega:** informe IEEE en PDF (máximo 6 páginas), código y README.
 
-```python
-!pip install -q medmnist
-from medmnist import DermaMNIST
+**Prohibido:** `sklearn`, `skimage.feature.hog`, `skimage.feature.local_binary_pattern`, `medmnist.Evaluator` (usa sklearn) y `scipy.optimize.fmin_bfgs` (el entrenamiento debe ser propio).
 
-train = DermaMNIST(split="train", download=True)   # también "val" y "test"
-imgs, y = train.imgs, train.labels.ravel()         # (7007, 28, 28, 3) y (7007,)
-```
+**Dataset:** es público. El notebook lo descarga solo con `medmnist`. Licencia CC BY-NC 4.0.
 
-Usar el tamaño por defecto (28×28). En Colab se vuelve a descargar en cada sesión nueva. Licencia CC BY-NC 4.0 (uso no comercial). Fuentes: [Zenodo](https://zenodo.org/records/10519652), [GitHub de MedMNIST](https://github.com/MedMNIST/MedMNIST).
+## 2. Qué hay en el repo
 
-## 1. Qué hay que entregar
-
-| Entregable | Detalle |
+| Archivo | Contenido |
 |---|---|
-| Código | Carga y preprocesamiento, LBP, HOG, regresión logística OvR, métricas y experimentos, todo desde cero con NumPy |
-| Informe | LaTeX formato IEEE, máximo 6 páginas |
-| README | Instrucciones de ejecución |
+| `practica.ipynb` | Todo el código: base lista, funciones por implementar, pruebas y experimentos |
+| `informe/main.tex`, `informe/refs.bib` | Estructura del informe IEEE |
+| `README.md` | Cómo ejecutar |
+| `PLAN.md` | Este plan |
 
-**Prohibido:** `sklearn` (modelo y métricas), `skimage.feature.hog`, `skimage.feature.local_binary_pattern`. Tampoco usar `medmnist.Evaluator` (por dentro usa sklearn) ni `scipy.optimize.fmin_bfgs`, porque el bucle de entrenamiento debe ser propio.
+## 3. Reparto
 
-## 2. Repo + Colab
-
-El código vive en archivos `.py` dentro del repo. Colab solo ejecuta. Así se evitan los conflictos de Git al editar a la vez un mismo `.ipynb`.
-
-```
-README.md, requirements.txt, .gitignore, PLAN.md
-src/            config, datos, lbp, hog (A) · modelo, metricas, graficas (B) · utilidades
-experimentos/   exp0_exploracion, exp1_representaciones (A) · exp2_hiperparametros, exp3_test (B)
-tests/          test_caracteristicas (A) · test_modelo (B)
-notebooks/      practica.ipynb (clona, instala y ejecuta todo)
-informe/        main.tex, refs.bib
-resultados/     se crea al ejecutar
-```
-
-En la primera celda de `notebooks/practica.ipynb` hay que poner el usuario y el nombre del repo.
-
-**Reglas de Git**
-- `main` siempre ejecuta. Cada persona toca solo sus archivos, con commits pequeños y `git pull` antes de cada push.
-- Por el plazo no hay Pull Requests obligatorios: la revisión cruzada se hace en la integración.
-- Editar los `.py` en local (VS Code) y hacer push. En Colab, `git pull` y ejecutar.
-- Un solo notebook, y lo edita una persona a la vez.
-- Si el repo es privado, clonar con un token guardado en *Secrets* de Colab, nunca escrito en una celda.
-
-## 3. Cómo funciona el código
-
-### Interfaces
-
-| Función | Entrada → salida |
-|---|---|
-| `cargar_datos(splits)` | → `{split: (imágenes (N,28,28,3), y (N,))}` |
-| `a_gris(imgs)` | → `(N,28,28)` float en [0,1] |
-| `extraer(G, nombre)` | `pixeles` 784, `lbp` 236, `hog` 324, `hog_lbp` 560 |
-| `preparar(Xtr, *otros)` | estandariza con media y desviación **de train** y añade la columna de unos |
-| `ClasificadorOvR(7, lam, ponderar).entrenar(X, y, lr, epocas)` | → historial de costo `(7, épocas+1)` |
-| `.predecir_proba(X)` / `.predecir(X)` | → `(N,7)` / `(N,)` |
-| `evaluar(y, y_pred)` | → matriz de confusión y todas las métricas |
-
-### Decisiones de diseño (revísenlas y cámbienlas si no están de acuerdo)
-
-| Tema | Decisión | Motivo |
+| | Persona A: datos y características | Persona B: modelo y evaluación |
 |---|---|---|
-| LBP | Uniforme, radio 1, 8 vecinos, 59 bins, 2×2 regiones → **236** | Cae en el rango pedido y conserva algo de ubicación |
-| HOG | Celdas 7×7, 9 bins en [0, π), bloques 2×2 con norma L2 → **324** | Cae en el rango pedido |
-| Estandarización | Después de llevar a [0,1], en las 4 representaciones | Escalas comparables y mejor convergencia |
-| Desbalance | Todas las muestras; se compara sin ponderar y ponderado | Responde la entrega parcial con datos |
-| Criterio de selección | **F1 macro en validación** | La exactitud la domina la clase mayoritaria |
-| Hiperparámetros base | `lr=0.01`, 1000 épocas, `λ=0`, θ en ceros | Una tasa moderada reduce el riesgo de que el costo oscile; `exp1` avisa si ocurre |
-| L2 | `(λ/2)·Σθ²`, **sin el sesgo** | Fórmula del enunciado |
-
-**Referencia obligada:** los nevus son cerca del 67 % de entrenamiento (confirmarlo con `exp0`). Predecir siempre "nevus" ya da una exactitud parecida, pero solo 14 % de exactitud balanceada. `exp1` incluye esa línea base.
-
-### Qué reutilizar y qué corregir del código de clase
-
-| En los notebooks | Cambio necesario |
-|---|---|
-| `sigmoide` sin protección | `np.clip(z, -500, 500)` |
-| `np.log(h)` puede dar `log(0)` | Recortar `h` a `[1e-15, 1-1e-15]` |
-| `np.seterr(all='ignore')` | Quitarlo, porque oculta errores |
-| `get_gradiente` (multiclase) regulariza θ₀ y `get_j` no | Excluir el sesgo en ambos |
-| Regularización `λ/(2m)` | Usar `λ/2`; los valores de λ no son comparables con los de clase |
-| `descenso_gradiente` para por `epsilon` | Número fijo de épocas y guardar el historial |
-| `X.mean(0)`, `X.std(0)` sobre los datos que haya | Calcular en train, aplicar a val y test, y evitar dividir por 0 |
-| `fmin_bfgs` | Reemplazar por descenso de gradiente propio |
-| Bucle del último bloque de `logistica_en_bruto` | Sobrescribe `theta`; la versión correcta es `theta[i,:]` |
-| `y.reshape(-1,1)` y `argmax` | Reutilizar; las etiquetas de medmnist vienen `(N,1)`, fijar una sola forma |
-
-## 4. Reparto
-
-| | **Persona A: datos y características** | **Persona B: modelo y evaluación** |
-|---|---|---|
-| Entiende y puede explicar | `datos.py`, `lbp.py`, `hog.py` | `modelo.py`, `metricas.py`, `graficas.py` |
-| Ejecuta | `exp0`, `exp1` | `exp2`, `exp3` |
-| Informe | Introducción, Trabajos relacionados, Metodología (datos y características), IV.A | Metodología (clasificador, hiperparámetros, métricas), IV.B, IV.C |
-| Discusión | Preguntas 1 y 4 (HOG vs LBP, color) | Preguntas 2 y 3 (sesgo de OvR, métrica clínica) |
+| Nombre | | |
+| Rama | `persona-a` | `persona-b` |
+| Secciones del notebook | 1 y 2 | 3 y 4 |
+| Informe | Introducción, trabajos relacionados, metodología (datos y características), IV.A | Metodología (clasificador, hiperparámetros, métricas), IV.B, IV.C |
+| Discusión (preguntas de reflexión) | 1 (HOG vs LBP) y 4 (color) | 2 (sesgo de OvR) y 3 (métrica clínica) |
 | Revisa | El código de B | El código de A |
-| Juntas | Setup, IV.D, limitaciones, trabajo futuro, resumen, conclusiones | |
 
-Ambas personas deben poder explicar todo el código, por si hay defensa oral.
+**Juntas:** análisis de errores, limitaciones, trabajo futuro, resumen y conclusiones. Ambas deben poder explicar todo el código.
 
-## 5. Cronograma (2 días)
+### Funciones por implementar
 
-### Sábado 28: poner en marcha
-- [ ] Juntas: crear el repo, subir la carpeta, invitar a la otra persona
-- [ ] Colab: clonar, instalar y correr las pruebas
-- [ ] A: `exp0` y después `exp1` (unos 10 min como máximo)
-- [ ] Cada quien lee su parte del código y sus pruebas
-- [ ] Juntas: revisar la tabla y las curvas de costo; confirmar representación y desbalance
-- [ ] B: dejar corriendo `exp2` (20 min a más de 1 h)
-- [ ] Abrir Overleaf y subir `informe/`
+| Persona | Sección | Funciones |
+|---|---|---|
+| A | 1 | `a_gris`, `preparar` |
+| A | 2 | `_tabla_uniforme`, `codigos_lbp`, `extraer_lbp`, `gradientes`, `histogramas_por_celda`, `extraer_hog` |
+| B | 3 | En `RegresionLogisticaBinaria`: `sigmoide`, `pesos_muestra`, `costo`, `gradiente`, `entrenar`, `entropia`, `predecir_proba`. En `ClasificadorOvR`: `entrenar`, `historial`, `entropia`, `predecir_proba`, `predecir` |
+| B | 4 | `matriz_confusion`, `evaluar`, `confusiones_frecuentes` |
 
-**Listo cuando:** existen `mejor_representacion.json` y `mejor_config.json`. No den por hecho que gana HOG o la combinación; reporten lo que salga.
+Cada función explica en su docstring qué recibe y qué devuelve. Debajo hay pruebas que muestran `OK`, `PENDIENTE` o `FALLA`. Cada persona puede avanzar sin esperar a la otra.
 
-### Domingo 29: test e informe
+## 4. Trabajo con ramas
 
-**Mañana**
-- [ ] Juntas: revisar `exp2`. Si avisa que ganó la tasa más alta o la última época, ampliar `LRS` o `EPOCAS_MAX` y repetir
-- [ ] B: `exp3` en test. Después de verlo no se cambia la configuración
-- [ ] Subir `resultados/` al repo y a Overleaf
-- [ ] Explicar a la otra persona la parte propia del código
+### Preparación (una sola vez, antes de crear las ramas)
+1. Subir la base a `main`.
+2. En Colab: *Archivo > Abrir cuaderno > GitHub* (marcar repositorios privados si hace falta) y abrir `practica.ipynb` de `main`.
+3. *Editar > Configuración del cuaderno*: activar **Omitir la salida de las celdas de código al guardar**.
+4. *Archivo > Guardar una copia en GitHub*, rama `main`. Así las dos ramas parten del formato que usa Colab.
+5. En GitHub, crear `persona-a` y `persona-b` a partir de `main`.
 
-**Tarde y noche: redactar**
+### Cada día
+1. Abrir en Colab el notebook **de tu rama**.
+2. Editar **solo las celdas de tus secciones**. No tocar parámetros ni celdas ajenas.
+3. Guardar en **tu rama** con *Guardar una copia en GitHub*, **sin salidas**.
+
+### Unir
+1. Pull Request de `persona-a` a `main` y fusionar.
+2. Pull Request de `persona-b` a `main` y fusionar.
+3. Abrir `main` en Colab y comprobar que las 19 pruebas salen `OK`.
+
+**Por qué sin salidas:** en una simulación local, dos ramas que editaban celdas distintas sin salidas se unieron sin conflictos; con salidas guardadas hubo conflictos. No se ha probado guardando desde Colab. Si aparece un conflicto, no editen el archivo a mano: abran `main` en Colab, peguen sus celdas y guarden.
+
+## 5. Cronograma
+
+### Domingo 29, mañana: implementar (4–5 h)
+
+**A**
+- [ ] `a_gris`, `preparar` (media y desviación solo de train; sin dividir por cero)
+- [ ] LBP: píxeles interiores, 8 vecinos en sentido horario, bit = vecino ≥ centro, patrones con más de 2 transiciones a un solo bin
+- [ ] HOG: diferencias centrales, orientación en [0, π), voto por magnitud, bloques con norma L2
+
+**B**
+- [ ] Sigmoide con `np.clip`, costo sin `log(0)`, gradiente sin regularizar el sesgo
+- [ ] Descenso de gradiente por lotes con historial de costo, y OvR con `argmax`
+- [ ] Matriz de confusión y métricas (división por cero = 0)
+
+**Listo cuando:** cada quien tiene sus pruebas en `OK`.
+
+### Domingo 29, tarde: unir y experimentar
+- [ ] Revisión cruzada en los Pull Requests y fusión
+- [ ] En `main`: ir a la celda 6.3 y usar *Entorno de ejecución > Ejecutar anteriores* (corre todo menos test)
+- [ ] Revisar la tabla 6.1 y las curvas de costo
+- [ ] Revisar los avisos de 6.2. Si gana el valor más alto o la última época, ampliar `LRS`, `LAMBDAS` (máximo 4 valores cada una) o `EPOCAS_MAX` y repetir
+- [ ] Ejecutar 6.3 (test) y la celda de descarga. **Después de ver test no se cambia nada**
+
+Hacer 6.1 a 6.3 en la misma sesión de Colab: cada paso lee archivos del anterior. 6.1 tarda unos minutos y 6.2 entre 20 minutos y más de una hora.
+
+### Domingo 29, noche: informe
+Subir `informe/` y la carpeta `resultados/` a Overleaf.
 
 | Sección | Páginas | Responsable |
 |---|---|---|
@@ -140,33 +105,46 @@ Ambas personas deben poder explicar todo el código, por si hay defensa oral.
 | V. Discusión | 0.9 | Repartida |
 | Resumen (150–200 palabras, al final), VI. Conclusiones y referencias | 0.8 | Juntas |
 
-**Listo al terminar el día:** borrador completo del PDF.
-
-### Lunes 30: cierre, entregar antes de las 20:00
-- [ ] Cada persona revisa lo que escribió la otra
-- [ ] Cada tabla o figura lleva una frase que diga qué se observa
-- [ ] La discusión responde: por qué ganó la representación, clases difíciles, validación vs. test, sobreajuste, limitaciones, mejoras
-- [ ] Metodología declara la estandarización y la ponderación
-- [ ] Verificar las 4 referencias de `refs.bib` en la fuente original
-- [ ] Desde un Colab limpio, "Ejecutar todo" reproduce las cifras del informe
+### Lunes 30: cierre
+- [ ] Cada tabla o figura tiene una frase que dice qué se observa
+- [ ] Metodología declara la estandarización y justifica el manejo del desbalance
+- [ ] Nombres y afiliación en el informe
+- [ ] Verificar las 4 referencias en la fuente original
 - [ ] PDF compila y tiene 6 páginas o menos
+- [ ] Desactivar "Omitir la salida", ejecutar todo en un Colab limpio y guardar el notebook **con salidas**
+- [ ] Comprobar que las cifras coinciden con las del informe
+- [ ] Quitar los comentarios `TODO` y la sección "Estado" del README
 - [ ] Subir PDF, código y README a la plataforma
 
-## 6. Control contra la rúbrica
+## 6. Decisiones de diseño (revisarlas juntas antes de empezar)
 
-| Criterio | Pts | Dónde se cubre | Responsable |
+| Tema | Decisión |
+|---|---|
+| LBP | Uniforme, radio 1, 8 vecinos, 59 bins, 2×2 regiones → 236 valores |
+| HOG | Celdas 7×7, 9 bins, bloques 2×2 con norma L2 → 324 valores |
+| Estandarización | Después de llevar a [0,1], con estadísticas de train |
+| Desbalance | Todas las muestras; comparar sin ponderar y ponderado |
+| Criterio de selección | F1 macro en validación |
+| Entrenamiento base | `lr=0.01`, 1000 épocas, `λ=0`, θ en ceros |
+| L2 | `(λ/2)·Σθ²`, sin el sesgo |
+
+La clase nevus domina el dataset (cerca del 67 %), así que una exactitud parecida se logra prediciendo siempre nevus. Por eso se mira F1 macro y exactitud balanceada.
+
+## 7. Control de la rúbrica
+
+| Criterio | Pts | Dónde | Quién |
 |---|---|---|---|
-| Clasificador | 20 | `modelo.py` + prueba de gradiente | B |
-| LBP y HOG | 15 | `lbp.py`, `hog.py` + pruebas | A |
-| Experimentos | 15 | `exp1`, `exp2`, `exp3` | A + B |
-| Métricas | 10 | `metricas.py` + ejemplo a mano | B |
-| Resultados | 15 | Sección IV | A + B |
-| Discusión | 15 | Sección V | A + B |
+| Clasificador | 20 | Sección 3 | B |
+| LBP y HOG | 15 | Sección 2 | A |
+| Experimentos | 15 | Secciones 6.1 y 6.2 | Juntas |
+| Métricas | 10 | Sección 4 | B |
+| Resultados | 15 | Informe IV | A + B |
+| Discusión | 15 | Informe V | A + B |
 | Formato IEEE | 5 | `informe/` | Juntas |
-| Reproducibilidad | 5 | README, semillas, versiones | Juntas |
+| Reproducibilidad | 5 | Notebook con salidas y README | Juntas |
 
-Penalizaciones a evitar: usar sklearn (−30), omitir la matriz de confusión (−10), comparar menos de 3 representaciones (−15), no seguir la estructura IEEE (hasta −10).
+**Penalizaciones:** usar sklearn (−30), sin matriz de confusión (−10), menos de 3 representaciones (−15), sin estructura IEEE (hasta −10).
 
-## 7. Por confirmar
+## 8. Por confirmar
 - Quién es A y quién es B.
 - Si la "entrega parcial" sobre el desbalance se entrega aparte o va dentro del informe.
