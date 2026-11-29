@@ -4,8 +4,8 @@
 \documentclass[conference]{IEEEtran}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[spanish,es-tabla]{babel}
-\usepackage{amsmath,graphicx,cite,adjustbox}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{amsmath,amssymb,graphicx,cite,adjustbox}
 \graphicspath{{resultados/}{../resultados/}}
 \makeatletter
 \def\input@path{{resultados/}{../resultados/}}
@@ -51,23 +51,68 @@ DermaMNIST~\cite{yang2023medmnist} deriva de HAM10000~\cite{tschandl2018ham}.
 % ESCRIBIR: parámetros exactos de LBP y HOG y dimensiones (784, 236, 324, 560).
 
 \subsection{Clasificador}
-% ESCRIBIR: explicar el esquema OvR y revisar que las fórmulas coincidan con el código.
+% BORRADOR (Persona B): revisar y ajustar la redacción.
+Se implementó regresión logística con el esquema Uno vs Resto (OvR). Para cada
+una de las $K=7$ clases se entrena un clasificador binario independiente, con
+$y_i=1$ si la muestra $i$ pertenece a la clase $k$ y $y_i=0$ en caso contrario.
+La probabilidad estimada por el clasificador $k$ es
 \begin{equation}
-\sigma(z)=\frac{1}{1+e^{-z}}, \qquad h_k(\mathbf{x})=\sigma(\boldsymbol\theta_k^{\top}\mathbf{x})
+h_k(\mathbf{x})=\sigma(\boldsymbol\theta_k^{\top}\mathbf{x}), \qquad
+\sigma(z)=\frac{1}{1+e^{-z}},
 \end{equation}
+donde $\mathbf{x}$ incluye la componente $x_0=1$. Para evitar desbordamientos,
+$z$ se limita al intervalo $[-500,500]$. Cada clasificador minimiza la entropía
+cruzada binaria con regularización L2:
 \begin{multline}
 J(\boldsymbol\theta_k)=-\frac{1}{m}\sum_{i=1}^{m} w_i\left[y_i\ln h_i+(1-y_i)\ln(1-h_i)\right]\\
-+\frac{\lambda}{2}\sum_{j\ge 1}\theta_{kj}^2
++\frac{\lambda}{2}\sum_{j\ge 1}\theta_{kj}^2,
 \end{multline}
+donde $m$ es el número de muestras y $h_i=h_k(\mathbf{x}_i)$ se recorta a
+$[\epsilon,1-\epsilon]$, con $\epsilon=10^{-15}$, para evitar $\ln 0$. Sin
+ponderación, $w_i=1$. Con ponderación, $w_i=m/(2m_c)$, siendo $m_c$ el número de
+muestras de la misma clase binaria que la muestra $i$; así, positivos y negativos
+aportan el mismo peso total. Los parámetros se inicializan en cero y se
+actualizan por descenso de gradiente por lotes con tasa de aprendizaje $\eta$:
+\begin{align}
+\nabla J(\boldsymbol\theta_k)&=\frac{1}{m}\mathbf{X}^{\top}\left[\mathbf{w}\odot(\mathbf{h}-\mathbf{y})\right]+\lambda\,\tilde{\boldsymbol\theta}_k,\\
+\boldsymbol\theta_k&\leftarrow\boldsymbol\theta_k-\eta\,\nabla J(\boldsymbol\theta_k),
+\end{align}
+donde $\tilde{\boldsymbol\theta}_k$ es $\boldsymbol\theta_k$ con el sesgo en
+cero, por lo que este no se regulariza. La clase predicha es
 \begin{equation}
-\nabla J=\frac{1}{m}\mathbf{X}^{\top}\left[\mathbf{w}\odot(\mathbf{h}-\mathbf{y})\right]+\lambda\,\tilde{\boldsymbol\theta}_k, \qquad
-\hat{y}=\arg\max_k h_k(\mathbf{x})
+\hat{y}=\arg\max_k h_k(\mathbf{x}).
 \end{equation}
-donde $\tilde{\boldsymbol\theta}_k$ es $\boldsymbol\theta_k$ con el sesgo en cero; $w_i=1$ sin ponderación y $w_i=m/(2m_c)$ con ponderación, siendo $m_c$ el número de muestras de la clase binaria de la muestra $i$.
+Como los clasificadores son independientes, sus probabilidades no necesariamente
+suman uno.
 
 \subsection{Hiperparámetros y métricas}
-% ESCRIBIR: valores probados, criterio de selección (F1 macro en validación) y
-% definición de exactitud, precisión, recall, F1, promedios y exactitud balanceada.
+% BORRADOR (Persona B). Si en 6.2 se amplía la búsqueda, actualizar los valores.
+Las cuatro representaciones se compararon con la misma configuración base
+($\eta=0.01$, $1000$ épocas y $\lambda=0$), con y sin ponderación, y se eligió la
+combinación con mayor F1 macro en validación. Para ella se exploraron
+$\eta\in\{0.001,\,0.01,\,0.1\}$ y $\lambda\in\{0,\,0.001,\,0.01\}$ durante un máximo
+de $3000$ épocas, midiendo en validación cada $50$. Se seleccionaron $\eta$,
+$\lambda$ y el número de épocas con mayor F1 macro en validación. La convergencia
+y el sobreajuste se analizaron con la entropía cruzada media de los clasificadores,
+sin el término L2, en entrenamiento y validación; cuando hay ponderación, los
+pesos se calculan con las frecuencias de cada conjunto. El modelo final se
+entrenó solo con el conjunto de entrenamiento y se evaluó en test con la
+configuración ya fijada. Se usó la semilla $42$; la inicialización en cero y el
+uso de lotes completos hacen determinista el entrenamiento.
+
+Sea $\mathbf{C}$ la matriz de confusión $K\times K$, donde $C_{kj}$ cuenta las
+muestras de la clase real $k$ predichas como $j$, $n_k=\sum_j C_{kj}$ y
+$N=\sum_k n_k$. Para cada clase se calculan la precisión, la exhaustividad
+(\emph{recall}) y el F1:
+\begin{equation}
+P_k=\frac{C_{kk}}{\sum_i C_{ik}},\quad R_k=\frac{C_{kk}}{n_k},\quad
+\mathrm{F1}_k=\frac{2P_kR_k}{P_k+R_k},
+\end{equation}
+con valor cero cuando el denominador es nulo. La exactitud es $\sum_k C_{kk}/N$.
+Para cada métrica $M_k$ se reportan el promedio macro $\frac{1}{K}\sum_k M_k$ y el
+ponderado $\sum_k (n_k/N)M_k$. La exactitud balanceada es el promedio de $R_k$
+sobre las clases presentes, por lo que coincide con la exhaustividad macro cuando
+están las siete. Debido al desbalance, el criterio principal es el F1 macro.
 
 \section{Resultados}
 \subsection{Comparación de representaciones}
