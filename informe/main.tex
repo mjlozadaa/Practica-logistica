@@ -1,11 +1,14 @@
 % Informe IEEE (máximo 6 páginas). En Overleaf, subir este archivo, refs.bib
 % y el contenido de resultados/ en una carpeta llamada "resultados".
-% Las líneas "% ESCRIBIR" indican qué falta redactar.
+% Los comentarios "% BORRADOR" señalan texto por revisar antes de entregar.
 \documentclass[conference]{IEEEtran}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
 \usepackage{amsmath,amssymb,graphicx,cite,adjustbox}
+% flafter: ninguna tabla o figura aparece antes de donde se declara.
+% placeins: \FloatBarrier impide que crucen a la sección siguiente.
+\usepackage{flafter,placeins}
 \graphicspath{{resultados/}{../resultados/}}
 \makeatletter
 \def\input@path{{resultados/}{../resultados/}}
@@ -14,24 +17,38 @@
 % Marcador mientras no existan los resultados. \detokenize permite mostrar
 % nombres con "_" sin error. Las tablas solo se reducen si exceden la columna.
 \newcommand{\falta}[1]{\fbox{Falta \texttt{\detokenize{#1}}}}
-\newcommand{\tabla}[1]{\IfFileExists{#1}{\adjustbox{max width=\columnwidth}{\input{#1}}}{\falta{#1}}}
+\newcommand{\tabla}[1]{\IfFileExists{#1}{\renewcommand{\arraystretch}{1.2}\adjustbox{max width=\columnwidth}{\input{#1}}}{\falta{#1}}}
 \newcommand{\figura}[2][\columnwidth]{\IfFileExists{resultados/#2.pdf}{\includegraphics[width=#1]{#2}}{\IfFileExists{../resultados/#2.pdf}{\includegraphics[width=#1]{#2}}{\falta{#2}}}}
 
 \begin{document}
 
 \title{Comparación de representaciones LBP y HOG para clasificación dermatológica mediante regresión logística Uno vs Resto}
 
-\author{\IEEEauthorblockN{Nombre Apellido}
-\IEEEauthorblockA{Afiliación}
-\and
-\IEEEauthorblockN{Nombre Apellido}
-\IEEEauthorblockA{Afiliación}}
+\author{\IEEEauthorblockN{Isabel Hidalgo Avila, Katherine Fabiana Montaño Mejia,\\
+Maria Jesús Lozada Peralta y Flora Angelina Ortiz Rojas}
+\IEEEauthorblockA{Departamento de Ingeniería y Ciencias Exactas\\
+Universidad Católica Boliviana ``San Pablo''\\
+Materia: Modelado, Dinámica de Sistemas y Simulación\\
+Docente: MSc. Victor Rodriguez Estevez}}
 
 \maketitle
 
 \begin{abstract}
-% ESCRIBIR al final (150-200 palabras): problema, método, mejor representación
-% con exactitud y F1 macro en test, conclusión central.
+% BORRADOR (Juntas): revisar y ajustar la redacción (150-200 palabras).
+La clasificación automática de lesiones dermatoscópicas puede apoyar el
+diagnóstico, pero es difícil con imágenes pequeñas y clases desbalanceadas. Se
+comparan cuatro representaciones de DermaMNIST (píxeles, patrones binarios
+locales (LBP), histogramas de gradientes orientados (HOG) y HOG+LBP) con un mismo
+clasificador de regresión logística Uno vs Resto con función sigmoide,
+implementado desde cero en NumPy, al igual que los descriptores y las métricas.
+Las imágenes se convirtieron a grises, se evaluó ponderar la entropía por clase y
+se seleccionó la configuración por F1 macro en validación. HOG+LBP ponderado
+obtuvo el mejor resultado, con tasa de aprendizaje 0.1, $\lambda=0.01$ y 750
+épocas. En test alcanzó una exactitud de 0.536, un F1 macro de 0.252 y una
+exactitud balanceada de 0.278, frente a 0.669, 0.115 y 0.143 al predecir siempre
+nevus. El modelo detectó 93 de 223 melanomas. La ponderación redujo en validación
+el sesgo hacia la clase mayoritaria a costa de exactitud global, pero el
+desempeño obtenido no es suficiente para un uso clínico.
 \end{abstract}
 
 \section{Introducción}
@@ -45,8 +62,10 @@ claro predominio de los nevus melanocíticos. Con ese tamaño se puede
 experimentar con modelos sencillos, pero queda poco detalle disponible y la
 exactitud por sí sola engaña, porque la clase mayoritaria pesa demasiado.
 
-En un clasificador lineal, el resultado depende en buena parte de cómo se
-describe la imagen. Los píxeles crudos conservan toda la intensidad, aunque cada
+Un clasificador lineal como la regresión logística resulta atractivo porque es
+interpretable: cada peso indica en qué sentido y con cuánta fuerza influye una
+característica en la puntuación de una clase. En un modelo así, el resultado
+depende en buena parte de cómo se describe la imagen. Los píxeles crudos conservan toda la intensidad, aunque cada
 característica queda atada a una posición fija. Los patrones binarios locales
 (LBP) resumen la textura y los histogramas de gradientes orientados (HOG), la
 distribución de los bordes.
@@ -56,7 +75,10 @@ HOG y la concatenación HOG+LBP) con un mismo clasificador de regresión logíst
 Uno vs Resto. El preprocesamiento, los descriptores, el clasificador y las
 métricas se programaron en NumPy, sin bibliotecas de aprendizaje automático. Se
 compara primero cada representación en validación, después se ajustan los
-hiperparámetros de la mejor y por último se evalúa en test.
+hiperparámetros de la mejor y por último se evalúa en test. La contribución es
+una comparación reproducible, implementada desde cero, que cuantifica lo que
+aportan LBP y HOG frente a los píxeles y muestra cómo el desbalance condiciona a
+un clasificador lineal.
 
 \section{Trabajos relacionados}
 % BORRADOR (Persona A): revisar y ajustar la redacción.
@@ -91,11 +113,12 @@ basocelular (bcc), lesiones tipo queratosis benigna (bkl), dermatofibroma (df),
 melanoma (mel), nevus melanocítico (nv) y lesiones vasculares (vasc). La
 Tabla~\ref{tab:clases} muestra el desbalance: los nevus son el 67.0\% del
 entrenamiento y los dermatofibromas, el 1.1\%.
-\begin{table}[!t]
+\begin{table}[!htb]
 \caption{Imágenes de entrenamiento por clase}
 \label{tab:clases}
 \centering
 \setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
 \begin{tabular}{ccccccc}
 \hline
 akiec & bcc & bkl & df & mel & nv & vasc \\
@@ -126,9 +149,9 @@ sin ponderar con la ponderada por clase (Sección~\ref{sec:clasificador}).
 % BORRADOR (Persona A): revisar y ajustar la redacción.
 Los \textbf{píxeles} son la imagen $g$ aplanada (784 valores).
 
-\textbf{LBP.} En cada uno de los $26\times26$ píxeles interiores se comparan los
-ocho vecinos $g_p$ de la ventana $3\times3$ con el centro $g_c$, recorridos en
-sentido horario desde la esquina superior izquierda:
+\textbf{LBP.} Se usó radio 1 y 8 vecinos. En cada uno de los $26\times26$ píxeles
+interiores se comparan los vecinos $g_p$ de la ventana $3\times3$ con el centro
+$g_c$, recorridos en sentido horario desde la esquina superior izquierda:
 \begin{equation}
 \mathrm{LBP}=\sum_{p=0}^{7} s(g_p-g_c)\,2^{7-p},\quad
 s(z)=\begin{cases}1, & z\ge 0,\\ 0, & z<0.\end{cases}
@@ -194,8 +217,8 @@ suman uno.
 Las cuatro representaciones se compararon con la misma configuración base
 ($\eta=0.01$, $1000$ épocas y $\lambda=0$), con y sin ponderación, y se eligió la
 combinación con mayor F1 macro en validación. Para ella se exploraron
-$\eta\in\{0.001,\,0.01,\,0.1\}$ y $\lambda\in\{0,\,0.001,\,0.01\}$ durante un máximo
-de $3000$ épocas, midiendo en validación cada $50$. Se seleccionaron $\eta$,
+$\eta\in\{0.001,\,0.01,\,0.1,\,0.5\}$ y $\lambda\in\{0,\,0.001,\,0.01,\,0.1\}$
+durante un máximo de $3000$ épocas, midiendo en validación cada $50$. Se seleccionaron $\eta$,
 $\lambda$ y el número de épocas con mayor F1 macro en validación. La convergencia
 y el sobreajuste se analizaron con la entropía cruzada media de los clasificadores,
 sin el término L2, en entrenamiento y validación; cuando hay ponderación, los
@@ -220,13 +243,14 @@ están las siete. Debido al desbalance, el criterio principal es el F1 macro.
 
 \section{Resultados}
 \subsection{Comparación de representaciones}
-\begin{table}[!t]
+\begin{table}[!htb]
 \caption{Métricas en validación por representación}
 \label{tab:repr}
 \centering
 \tabla{tabla_representaciones.tex}
 \end{table}
-% BORRADOR (Persona A): comprobar las cifras contra la ejecución final en Colab.
+% BORRADOR (Persona A): revisar y ajustar la redacción. Cifras comprobadas contra
+% resultados/exp1_representaciones.csv y exp1_por_clase.csv (ejecución del 30/11).
 La Tabla~\ref{tab:repr} compara las cuatro representaciones con la configuración
 base. La línea base, que siempre predice nevus, ya alcanza una exactitud de
 0.669, pero su F1 macro es 0.115 y su exactitud balanceada, 0.143. Sin
@@ -246,48 +270,97 @@ descendiendo en la época 1000; la comparación corresponde, por tanto, a un mod
 que aún no había convergido.
 
 \subsection{Efecto de los hiperparámetros}
-\begin{table}[!t]
+\begin{table}[!htb]
 \caption{Mejor resultado en validación para cada combinación}
+\label{tab:hiper}
 \centering
 \tabla{tabla_hiperparametros.tex}
 \end{table}
-\begin{figure}[!t]
+\begin{figure}[!htb]
 \centering
 \figura{fig_lr}
-\caption{Efecto de la tasa de aprendizaje y las épocas.}
+\caption{Efecto de la tasa de aprendizaje y las épocas ($\lambda=0.01$).}
+\label{fig:lr}
 \end{figure}
-\begin{figure}[!t]
+\begin{figure}[!htb]
 \centering
 \figura{fig_sobreajuste}
-\caption{Entropía en entrenamiento y validación.}
+\caption{Entropía en entrenamiento y validación ($\eta=0.1$, $\lambda=0.01$).}
+\label{fig:sobre}
 \end{figure}
-% ESCRIBIR: efecto de lr, épocas y lambda; convergencia y sobreajuste.
+% BORRADOR (Persona B, IV.B): revisar y ajustar la redacción.
+La Tabla~\ref{tab:hiper} muestra, para cada combinación, la época con mayor F1
+macro. La mejor fue $\eta=0.1$, $\lambda=0.01$ y 750 épocas, con F1 macro de
+0.282, exactitud de 0.548 y exactitud balanceada de 0.329; la configuración base
+había obtenido un F1 macro de 0.262. La tasa de aprendizaje tuvo el mayor efecto
+(Fig.~\ref{fig:lr}). Con $\eta=0.001$ el avance fue lento y el mejor F1 macro
+(0.250--0.251) llegó después de 2000 épocas. Con $\eta=0.01$ alcanzó
+0.268--0.271 y con $\eta=0.1$, 0.271--0.282 entre las épocas 400 y 750. Con
+$\eta=0.5$ el costo osciló en las cuatro combinaciones y el F1 macro quedó entre
+0.218 y 0.257. El efecto de $\lambda$ fue menor: con las tres tasas estables, el
+mejor F1 macro varió como máximo 0.011 para una misma tasa. La elección depende
+de la métrica, pues con $\eta=0.001$ la exactitud balanceada fue mayor
+(0.343--0.347), aunque con menor F1 macro y exactitud.
+
+En la configuración elegida, el F1 macro de validación llegó a su máximo en la
+época 750 y bajó a 0.268 en la 3000, mientras el de entrenamiento subía de 0.477
+a 0.503. La entropía indica sobreajuste (Fig.~\ref{fig:sobre}): entre las épocas
+50 y 3000 la de entrenamiento bajó de 0.444 a 0.309 y la de validación subió de
+0.569 a 0.902. Más regularización lo atenuó: con $\eta=0.1$ y 3000 épocas, la
+entropía de validación fue 1.138 con $\lambda=0$ y 0.630 con $\lambda=0.1$.
 
 \subsection{Evaluación final en test}
-\begin{table}[!t]
+\begin{table}[!htb]
 \caption{Métricas globales de la configuración final}
+\label{tab:test}
 \centering
 \tabla{tabla_test_global.tex}
 \end{table}
-\begin{table}[!t]
+\begin{table}[!htb]
 \caption{Métricas por clase en test}
+\label{tab:porclase}
 \centering
 \tabla{tabla_test_por_clase.tex}
 \end{table}
-\begin{figure}[!t]
+\begin{figure}[!htb]
 \centering
 \figura{fig_matriz_test}
 \caption{Matriz de confusión en test.}
+\label{fig:matriz}
 \end{figure}
-% ESCRIBIR: qué se observa en exactitud, F1 macro, F1 ponderado y exactitud
-% balanceada, y en la precisión y exhaustividad de cada clase.
+% BORRADOR (Persona B, IV.C): revisar y ajustar la redacción.
+La Tabla~\ref{tab:test} compara validación y test, y la
+Tabla~\ref{tab:porclase} detalla el test por clase. En test, el modelo obtuvo una
+exactitud de 0.536, una exactitud balanceada de 0.278, un F1 macro de 0.252 y un
+F1 ponderado de 0.582. La exactitud queda por debajo de la línea base que siempre
+predice nevus (0.669), pero esta solo alcanza un F1 macro de 0.115 y una exactitud
+balanceada de 0.143. Respecto a validación, el F1 macro bajó de 0.282 a 0.252 y
+la exactitud balanceada, de 0.329 a 0.278, mientras la exactitud casi no cambió
+(de 0.548 a 0.536). Las mejores clases fueron nv (precisión 0.877,
+exhaustividad 0.657, F1 0.751) y mel (0.293, 0.417 y 0.344). En bkl, bcc y akiec
+el F1 quedó entre 0.187 y 0.220, y en df y vasc fue de 0.030 y 0.031, con uno y
+dos aciertos. La distancia entre el F1 ponderado y el macro refleja el peso de
+los nevus.
 
 \subsection{Análisis de errores}
-% ESCRIBIR: 2-3 confusiones frecuentes de la matriz. ¿Qué clases se confunden?
-% ¿Tiene sentido clínico o visual? ¿Influye el desbalance?
+% BORRADOR (Juntas, IV.D): revisar y ajustar la redacción.
+La Fig.~\ref{fig:matriz} muestra tres patrones. Primero, en número dominan los
+errores sobre nevus: 155 (11.6\%) se predijeron como melanoma, 111 como bkl y 77
+como vasc. Nevus y melanoma son lesiones melanocíticas que pueden parecerse, por
+lo que esa confusión tiene sentido clínico. En el sentido contrario, 50 de 223
+melanomas (22.4\%) se clasificaron como nevus, un error grave porque dejaría pasar
+una lesión maligna. Segundo, akiec y bcc se confunden entre sí: 24 de 66 akiec
+(36.4\%) se predijeron como bcc y 16 bcc como akiec. Ambas se originan en
+queratinocitos y se asocian al daño solar. Tercero, 14 de 29 lesiones vasculares
+(48.3\%) se predijeron como nevus; una explicación posible es que se distinguen en
+buena parte por su color rojizo, que se pierde en grises. El desbalance también
+influye: el modelo predijo df 43 veces con un solo acierto y vasc 100 veces con
+dos. Como hay tantos nevus, un 5.7\% de ellos confundidos con vasc produce 77
+falsas alarmas, frente a solo 29 casos reales.
 
+\FloatBarrier
 \section{Discusión}
-% ESCRIBIR (0.5-1 página). "R1" a "R4" son las preguntas de reflexión del enunciado.
+% "R1" a "R4" son las preguntas de reflexión del enunciado.
 
 % BORRADOR (Persona A, R1): revisar y ajustar la redacción.
 \textbf{Representaciones.} La mejor en validación fue la concatenación HOG+LBP.
@@ -309,11 +382,47 @@ interiores en cuatro regiones grandes. Son hipótesis que no se probaron por
 separado, y con diferencias tan pequeñas y un entrenamiento sin converger no se
 puede concluir que un descriptor sea mejor que el otro en general.
 
-% - R2 (Persona B): ¿qué clases costaron más y son las minoritarias? ¿OvR sesga
-%   hacia las clases con más muestras? ¿Cómo mitigarlo sin cambiar el algoritmo?
-%   Comparar con y sin ponderación.
-% - R3 (Persona B): en un entorno clínico, ¿priorizar exactitud, recall de
-%   melanoma o F1 macro? Justificar con los números.
+% BORRADOR (Persona B, R2): revisar y ajustar la redacción. Cifras de validación
+% con la configuración base (6.1).
+\textbf{Desbalance y OvR.} En OvR cada clasificador enfrenta una clase contra el
+resto, así que en las clases pequeñas los positivos son una fracción mínima (los
+dermatofibromas, el 1.1\% del entrenamiento) y el costo sin ponderar apenas
+penaliza que se ignoren. Al comparar probabilidades con $\arg\max$, la ventaja
+queda del lado de los nevus. En validación y con la configuración base, sin
+ponderación ninguna representación acertó un caso de akiec, df o vasc, y HOG+LBP
+alcanzó en nevus una exhaustividad de 0.949.
+Ponderar la entropía, sin cambiar el algoritmo, mitigó este sesgo en HOG+LBP: la
+exactitud balanceada subió de 0.207 a 0.321, el F1 macro de 0.204 a 0.262 y la
+exhaustividad en melanoma de 0.216 a 0.432. El costo fue que la exactitud bajó de
+0.690 a 0.513 y la exhaustividad en nevus, a 0.619. El problema no desapareció:
+df y vasc siguieron con el menor F1 en las cuatro representaciones, y con HOG+LBP
+su precisión no llegó a 0.05, es decir, la mayoría de esas predicciones fueron
+falsas alarmas. El tamaño tampoco lo explica todo, porque bkl (0.218) quedó por
+debajo de bcc (0.232) teniendo más del doble de muestras. Otras opciones, no
+probadas aquí, son remuestrear las clases, usar pesos intermedios o ajustar en
+validación un umbral por clase.
+
+% BORRADOR (Juntas): revisar y ajustar la redacción.
+\textbf{Generalización.} La configuración elegida rindió en test algo peor que en
+validación, sobre todo en F1 macro y exactitud balanceada. Parte de la caída es
+esperable, porque la representación, la ponderación, los hiperparámetros y las
+épocas se eligieron con las mismas 1003 imágenes, con muy pocos casos en las
+clases pequeñas. Además, la entropía mostró sobreajuste, aunque el F1 macro de
+validación siguió mejorando hasta la época elegida.
+
+% BORRADOR (Persona B, R3): revisar y ajustar la redacción.
+\textbf{Métrica clínica.} La exactitud no sirve como criterio principal:
+predecir siempre nevus logra 0.669 en test sin detectar ningún melanoma. En un
+entorno clínico priorizaríamos la exhaustividad en melanoma, porque un falso
+negativo puede retrasar el tratamiento de un cáncer, mientras que un falso
+positivo suele poder descartarse con una revisión o una biopsia. No puede usarse
+sola, ya que marcar todas las imágenes como melanoma daría una exhaustividad de
+1; conviene exigir además una precisión mínima y vigilar con el F1 macro las demás
+clases, entre ellas el carcinoma basocelular, también maligno. Nuestro modelo
+detectó 93 de 223 melanomas y omitió 130, y de 317 imágenes marcadas como
+melanoma solo 93 lo eran. Con estos resultados no es apto para uso clínico. Un
+umbral de decisión más bajo para melanoma, elegido en validación, ganaría
+exhaustividad a cambio de más falsas alarmas; no se probó.
 
 % BORRADOR (Persona A, R4): revisar y ajustar la redacción.
 \textbf{Color.} Al promediar los canales se pierden el tono y la saturación: dos
@@ -326,11 +435,26 @@ el color ayude, por ejemplo con histogramas por canal añadidos a HOG+LBP o con
 LBP calculado en cada canal, pero no se midió. También aumentaría la dimensión y,
 con menos de cien imágenes en df y vasc, el riesgo de sobreajuste.
 
-% - Juntas: ¿los hiperparámetros de validación funcionaron en test? ¿Hubo
-%   sobreajuste? Limitaciones (28x28, desbalance, sin aumentación) y trabajo futuro.
+% BORRADOR (Juntas): revisar y ajustar la redacción.
+\textbf{Limitaciones y trabajo futuro.} El estudio usa imágenes de $28\times28$
+en grises, un clasificador lineal, ninguna aumentación de datos, una sola
+partición de validación y una búsqueda reducida. El desbalance solo se trató con
+ponderación y no se corrigió por completo. Las representaciones se compararon con
+una configuración común sin converger y los hiperparámetros se ajustaron solo
+para la ganadora. Como trabajo futuro proponemos incorporar el color, aumentar
+los datos con rotaciones y reflejos, probar pesos intermedios o remuestreo,
+ajustar umbrales en validación, usar validación cruzada y comparar con modelos no
+lineales.
 
 \section{Conclusiones}
-% ESCRIBIR: 3-5 frases, sin resultados nuevos.
+% BORRADOR (Juntas): revisar y ajustar la redacción.
+HOG+LBP fue la mejor representación en validación, aunque con diferencias
+pequeñas respecto a LBP, píxeles y HOG. En test, la configuración final alcanzó
+una exactitud de 0.536 y un F1 macro de 0.252. El esquema OvR con sigmoide permite
+construir un clasificador multiclase sencillo, pero con este desbalance favorece a
+la clase mayoritaria; ponderar la entropía mitiga el efecto a cambio de exactitud
+global. Con imágenes de $28\times28$ en grises y un modelo lineal, el desempeño en
+melanoma y en las clases minoritarias es insuficiente para un uso clínico.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

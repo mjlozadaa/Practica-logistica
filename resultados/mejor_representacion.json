@@ -1,0 +1,6 @@
+{
+  "representacion": "hog_lbp",
+  "ponderar": true,
+  "criterio": "F1 macro en validación",
+  "f1_macro": 0.2615
+}

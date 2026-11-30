@@ -1,41 +1,47 @@
 # Regresión logística Uno vs Resto desde cero en DermaMNIST
 
-Comparación de píxeles crudos, LBP, HOG y HOG+LBP con un mismo clasificador implementado en NumPy. No se usa `sklearn` ni `skimage` en el código del proyecto (la librería `medmnist` los instala como dependencias, pero solo se usa para cargar los datos).
+Comparación de píxeles crudos, LBP, HOG y HOG+LBP para clasificar siete tipos de lesiones de piel con un mismo clasificador implementado en NumPy. El código del proyecto no usa `sklearn` ni `skimage` (la librería `medmnist` los instala como dependencias, pero aquí solo se usa para cargar los datos).
 
-| Archivo | Contenido |
+## Contenido
+
+| Ruta | Contenido |
 |---|---|
-| `practica.ipynb` | Todo el código: datos, LBP, HOG, modelo, métricas, pruebas y experimentos |
+| `practica.ipynb` | Todo el código: datos, LBP, HOG, regresión logística OvR, métricas, pruebas y experimentos |
+| `resultados/` | Tablas, cifras y figuras generadas por el notebook |
 | `informe/` | Informe IEEE en LaTeX (`main.tex`, `refs.bib`) |
 
 ## Ejecución
 
-1. En Colab: *Archivo > Abrir cuaderno > GitHub* y elegir `practica.ipynb`.
-2. *Entorno de ejecución > Ejecutar todo*.
+**En local** (VS Code o Jupyter):
 
-DermaMNIST se descarga solo. Las tablas y figuras se guardan en `resultados/` y la última celda las descarga en un zip. La sección 6.1 tarda unos minutos y la 6.2 entre 20 minutos y más de una hora.
+```powershell
+pip install numpy matplotlib pandas jupyter medmnist==3.0.2
+```
 
-Para guardar cambios en el repo: *Archivo > Guardar una copia en GitHub*. Antes de entregar, ejecutar todo para que el notebook quede con sus salidas.
+Abrir `practica.ipynb` y usar *Ejecutar todo* (*Run All*).
 
-## Estado: base por completar
+**En Colab:** *Archivo > Abrir cuaderno > GitHub*, elegir `practica.ipynb` y usar *Entorno de ejecución > Ejecutar todo*.
 
-Faltan las funciones marcadas con `TODO`. Cada sección tiene pruebas que muestran `OK`, `PENDIENTE` o `FALLA`.
+DermaMNIST se descarga solo desde Zenodo (licencia CC BY-NC 4.0). Los resultados se guardan en `resultados/`; la última celda genera además un zip.
 
-| Persona | Implementa | Ejecuta | Informe |
-|---|---|---|---|
-| A | Secciones 1 y 2: `a_gris`, `preparar`, LBP, HOG | 6.0 y 6.1 | Introducción, trabajos relacionados, metodología (datos y características), resultados IV.A, discusión 1 y 4 |
-| B | Secciones 3 y 4: modelo y métricas | 6.2 y 6.3 | Metodología (clasificador, hiperparámetros, métricas), resultados IV.B y IV.C, discusión 2 y 3 |
+Tiempo aproximado en el equipo usado (CPU): 9 minutos la sección 6.1 y 55 minutos la 6.2.
 
-Juntas: análisis de errores, limitaciones, resumen y conclusiones. Los números de la discusión son los de las preguntas de reflexión del enunciado.
+## Estructura del notebook
 
-**Trabajar sin pisarse:** cada persona usa su rama (`persona-a`, `persona-b`), modifica solo sus secciones y guarda sin salidas; se unen en `main` con Pull Requests. Los pasos están en [PLAN.md](PLAN.md).
+| Sección | Contenido |
+|---|---|
+| 0 | Instalación, importaciones y parámetros |
+| 1 | Carga, escala de grises y estandarización |
+| 2 | LBP, HOG y las cuatro representaciones |
+| 3 | Regresión logística binaria y Uno vs Resto |
+| 4 | Matriz de confusión y métricas |
+| 5 | Gráficas y guardado de resultados |
+| 6.0 | Exploración de los datos |
+| 6.1 | Comparación de representaciones en validación |
+| 6.2 | Tasa de aprendizaje, L2 y épocas en validación |
+| 6.3 | Evaluación final en test |
 
-**Entrega:** lunes 30 de noviembre de 2026, 23:59. Se sube el PDF, el código y este README. Antes, quitar los `TODO` y esta sección de estado.
-
-## Reglas del enunciado
-
-- Test se evalúa solo con la configuración elegida en validación; después no se cambia nada.
-- Si 6.2 avisa que ganó el valor más alto o la última época, ampliar `LRS`, `LAMBDAS` o `EPOCAS_MAX` (máximo 4 valores por lista) y repetir antes de pasar a 6.3.
-- Verificar las referencias de `refs.bib` en la fuente original.
+Las secciones 1 a 4 incluyen pruebas que muestran `OK` cuando pasan.
 
 ## Decisiones de diseño
 
@@ -43,5 +49,21 @@ Juntas: análisis de errores, limitaciones, resumen y conclusiones. Los números
 - **LBP:** uniforme, radio 1, 8 vecinos, 59 bins en 2×2 regiones (236 valores).
 - **HOG:** celdas de 7×7, 9 orientaciones en [0, π), bloques de 2×2 con norma L2 (324 valores).
 - **Desbalance:** se usan todas las muestras y se compara la entropía sin ponderar con la ponderada por clase en cada clasificador binario.
-- **Selección:** F1 macro en validación.
-- **Reproducibilidad:** θ inicial en ceros y descenso por lotes, sin componentes aleatorios en el entrenamiento; semilla fija; `medmnist==3.0.2`; versiones usadas en `resultados/entorno.json`.
+- **Selección:** F1 macro en validación. Test se evalúa con la configuración ya fijada.
+- **Búsqueda:** tasas {0.001, 0.01, 0.1, 0.5}, λ {0, 0.001, 0.01, 0.1} y hasta 3000 épocas.
+
+## Resultado final
+
+HOG+LBP (560 valores), entropía ponderada, tasa 0.1, λ = 0.01 y 750 épocas.
+
+| Métrica | Validación | Test |
+|---|---|---|
+| Exactitud | 0.548 | 0.536 |
+| Exactitud balanceada | 0.329 | 0.278 |
+| F1 macro | 0.282 | 0.252 |
+
+Como referencia, predecir siempre la clase mayoritaria (nevus) da en test 0.669 de exactitud, 0.143 de exactitud balanceada y 0.115 de F1 macro.
+
+## Reproducibilidad
+
+θ inicial en ceros y descenso de gradiente por lotes, sin componentes aleatorios en el entrenamiento; semilla fija (42). Los resultados incluidos se obtuvieron con Python 3.14.7, NumPy 2.5.2, Matplotlib 3.11.1 y medmnist 3.0.2 (`resultados/entorno.json`).

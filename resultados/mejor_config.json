@@ -1,0 +1,8 @@
+{
+  "representacion": "hog_lbp",
+  "ponderar": true,
+  "lr": 0.1,
+  "lam": 0.01,
+  "epocas": 750,
+  "f1_macro_val": 0.2818
+}
