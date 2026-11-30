@@ -101,6 +101,15 @@ Klautau~\cite{rifkin2004ova} sostienen que este esquema es tan preciso como
 otras alternativas multiclase cuando los clasificadores binarios están
 regularizados y bien ajustados.
 
+% La figura de dos columnas se declara aquí para que salga arriba de la página 2.
+\begin{figure*}[!t]
+\centering
+\figura[0.85\textwidth]{fig_ejemplos}
+\caption{Una imagen de entrenamiento por clase: original (arriba) y en escala de
+grises (abajo).}
+\label{fig:ejemplos}
+\end{figure*}
+
 \section{Metodología}
 \subsection{Datos y preprocesamiento}
 % BORRADOR (Persona A): revisar y ajustar la redacción.
@@ -114,13 +123,6 @@ melanoma (mel), nevus melanocítico (nv) y lesiones vasculares (vasc). La
 Tabla~\ref{tab:clases} muestra el desbalance: los nevus son el 67.0\% del
 entrenamiento y los dermatofibromas, el 1.1\%. La Fig.~\ref{fig:ejemplos}
 muestra un ejemplo de cada clase, en color y en grises.
-\begin{figure*}[!t]
-\centering
-\figura[0.85\textwidth]{fig_ejemplos}
-\caption{Una imagen de entrenamiento por clase: original (arriba) y en escala de
-grises (abajo).}
-\label{fig:ejemplos}
-\end{figure*}
 \begin{table}[!htb]
 \caption{Imágenes de entrenamiento por clase}
 \label{tab:clases}
