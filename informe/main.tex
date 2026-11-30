@@ -112,7 +112,15 @@ son queratosis actínica y carcinoma intraepitelial (akiec), carcinoma
 basocelular (bcc), lesiones tipo queratosis benigna (bkl), dermatofibroma (df),
 melanoma (mel), nevus melanocítico (nv) y lesiones vasculares (vasc). La
 Tabla~\ref{tab:clases} muestra el desbalance: los nevus son el 67.0\% del
-entrenamiento y los dermatofibromas, el 1.1\%.
+entrenamiento y los dermatofibromas, el 1.1\%. La Fig.~\ref{fig:ejemplos}
+muestra un ejemplo de cada clase, en color y en grises.
+\begin{figure*}[!t]
+\centering
+\figura[0.85\textwidth]{fig_ejemplos}
+\caption{Una imagen de entrenamiento por clase: original (arriba) y en escala de
+grises (abajo).}
+\label{fig:ejemplos}
+\end{figure*}
 \begin{table}[!htb]
 \caption{Imágenes de entrenamiento por clase}
 \label{tab:clases}
@@ -430,8 +438,9 @@ píxeles de colores distintos con el mismo promedio quedan idénticos. El color 
 uno de los criterios que se usan en dermatoscopia, por ejemplo en la regla ABCD,
 porque ayuda a separar tonos rojizos, marrones, negros o azulados y a notar si
 una lesión mezcla varios. Las lesiones vasculares, que suelen ser rojas o
-violáceas, son un caso donde esa pérdida puede pesar. Es razonable esperar que
-el color ayude, por ejemplo con histogramas por canal añadidos a HOG+LBP o con
+violáceas, son un caso donde esa pérdida puede pesar: en el ejemplo de la
+Fig.~\ref{fig:ejemplos}, la mancha violácea queda como un gris poco contrastado.
+Es razonable esperar que el color ayude, por ejemplo con histogramas por canal añadidos a HOG+LBP o con
 LBP calculado en cada canal, pero no se midió. También aumentaría la dimensión y,
 con menos de cien imágenes en df y vasc, el riesgo de sobreajuste.
 
