@@ -35,22 +35,126 @@
 \end{abstract}
 
 \section{Introducción}
-% ESCRIBIR: contexto, motivación, objetivo y contribución.
+% BORRADOR (Persona A): revisar y ajustar la redacción.
+La dermatoscopia es una técnica de imagen no invasiva con la que se examinan las
+lesiones pigmentadas de la piel. Clasificar esas imágenes de forma automática
+puede servir de apoyo al diagnóstico, aunque la tarea es difícil: algunas
+lesiones benignas se parecen mucho al melanoma. DermaMNIST~\cite{yang2023medmnist}
+plantea el problema con imágenes de $28\times28$ píxeles, siete categorías y un
+claro predominio de los nevus melanocíticos. Con ese tamaño se puede
+experimentar con modelos sencillos, pero queda poco detalle disponible y la
+exactitud por sí sola engaña, porque la clase mayoritaria pesa demasiado.
+
+En un clasificador lineal, el resultado depende en buena parte de cómo se
+describe la imagen. Los píxeles crudos conservan toda la intensidad, aunque cada
+característica queda atada a una posición fija. Los patrones binarios locales
+(LBP) resumen la textura y los histogramas de gradientes orientados (HOG), la
+distribución de los bordes.
+
+El objetivo de este trabajo es comparar cuatro representaciones (píxeles, LBP,
+HOG y la concatenación HOG+LBP) con un mismo clasificador de regresión logística
+Uno vs Resto. El preprocesamiento, los descriptores, el clasificador y las
+métricas se programaron en NumPy, sin bibliotecas de aprendizaje automático. Se
+compara primero cada representación en validación, después se ajustan los
+hiperparámetros de la mejor y por último se evalúa en test.
 
 \section{Trabajos relacionados}
-% ESCRIBIR: HOG y LBP como descriptores clásicos; OvR como estrategia estándar.
-HOG~\cite{dalal2005hog} y LBP~\cite{ojala2002lbp}.
+% BORRADOR (Persona A): revisar y ajustar la redacción.
+HAM10000 reúne 10015 imágenes dermatoscópicas de distintas
+fuentes~\cite{tschandl2018ham}. MedMNIST v2~\cite{yang2023medmnist} estandariza
+varios conjuntos biomédicos, entre ellos DermaMNIST, con particiones fijas que
+facilitan la comparación entre métodos.
+
+Dalal y Triggs~\cite{dalal2005hog} propusieron HOG para detectar personas:
+las orientaciones del gradiente se acumulan en celdas y se normalizan por
+bloques, lo que da cierta tolerancia a los cambios de iluminación y a los
+desplazamientos pequeños. Ojala \emph{et al.}~\cite{ojala2002lbp} presentaron
+una formulación de LBP para describir texturas, invariante a transformaciones
+monótonas de la escala de grises, basada en los patrones llamados
+\emph{uniformes}.
+
+Para problemas con varias clases, el esquema Uno vs Resto entrena un
+clasificador binario por clase y elige el de mayor puntaje. Rifkin y
+Klautau~\cite{rifkin2004ova} sostienen que este esquema es tan preciso como
+otras alternativas multiclase cuando los clasificadores binarios están
+regularizados y bien ajustados.
 
 \section{Metodología}
 \subsection{Datos y preprocesamiento}
-DermaMNIST~\cite{yang2023medmnist} deriva de HAM10000~\cite{tschandl2018ham}.
-% ESCRIBIR: tamaño, clases, particiones, grises, [0,1], estandarización con
-% estadísticas de train, columna de unos y manejo del desbalance (justificar).
+% BORRADOR (Persona A): revisar y ajustar la redacción.
+DermaMNIST~\cite{yang2023medmnist} deriva de HAM10000~\cite{tschandl2018ham}:
+sus 10015 imágenes en color, originalmente de $600\times450$ píxeles, están
+redimensionadas a $28\times28$. Se usaron las particiones oficiales, con 7007
+imágenes de entrenamiento, 1003 de validación y 2005 de test. Las siete clases
+son queratosis actínica y carcinoma intraepitelial (akiec), carcinoma
+basocelular (bcc), lesiones tipo queratosis benigna (bkl), dermatofibroma (df),
+melanoma (mel), nevus melanocítico (nv) y lesiones vasculares (vasc). La
+Tabla~\ref{tab:clases} muestra el desbalance: los nevus son el 67.0\% del
+entrenamiento y los dermatofibromas, el 1.1\%.
+\begin{table}[!t]
+\caption{Imágenes de entrenamiento por clase}
+\label{tab:clases}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{ccccccc}
+\hline
+akiec & bcc & bkl & df & mel & nv & vasc \\
+\hline
+228 & 359 & 769 & 80 & 779 & 4693 & 99 \\
+\hline
+\end{tabular}
+\end{table}
+
+Cada imagen $I$ se convirtió a grises promediando sus tres canales y se escaló a
+$[0,1]$:
+\begin{equation}
+g(u,v)=\frac{1}{3\cdot255}\sum_{c=1}^{3} I(u,v,c).
+\end{equation}
+Los descriptores se calculan sobre $g$. Después, cada característica $x_j$ se
+estandariza como $(x_j-\mu_j)/\sigma_j$, donde la media $\mu_j$ y la desviación
+$\sigma_j$ se calculan solo con el entrenamiento y se aplican sin cambios a
+validación y test, para no filtrar información entre particiones. En las columnas
+constantes ($\sigma_j<10^{-12}$) se divide por uno. Por último se antepone la
+componente $x_0=1$.
+
+Frente al desbalance se conservaron todas las muestras: igualar las clases
+recortando las mayoritarias descartaría casi todo el entrenamiento, y repetir
+las minoritarias no añade información nueva. En su lugar se comparó la entropía
+sin ponderar con la ponderada por clase (Sección~\ref{sec:clasificador}).
 
 \subsection{Extracción de características}
-% ESCRIBIR: parámetros exactos de LBP y HOG y dimensiones (784, 236, 324, 560).
+% BORRADOR (Persona A): revisar y ajustar la redacción.
+Los \textbf{píxeles} son la imagen $g$ aplanada (784 valores).
+
+\textbf{LBP.} En cada uno de los $26\times26$ píxeles interiores se comparan los
+ocho vecinos $g_p$ de la ventana $3\times3$ con el centro $g_c$, recorridos en
+sentido horario desde la esquina superior izquierda:
+\begin{equation}
+\mathrm{LBP}=\sum_{p=0}^{7} s(g_p-g_c)\,2^{7-p},\quad
+s(z)=\begin{cases}1, & z\ge 0,\\ 0, & z<0.\end{cases}
+\end{equation}
+Un código es uniforme si tiene como máximo dos transiciones entre 0 y 1 al
+recorrer sus bits de forma circular. Cada uno de los 58 códigos uniformes tiene
+su propio intervalo del histograma y los 198 restantes comparten uno, en total
+59. La imagen de códigos se divide en $2\times2$ regiones de $13\times13$; sus
+histogramas, normalizados para sumar uno, se concatenan en 236 valores. Se usa la
+ventana cuadrada, sin interpolación circular ni invariancia a la rotación.
+
+\textbf{HOG.} El gradiente se obtiene con diferencias centrales,
+$g_x=g(u,v+1)-g(u,v-1)$ y $g_y=g(u+1,v)-g(u-1,v)$, con $u$ la fila y $v$ la
+columna; cada componente vale cero en el borde donde falta un vecino. La magnitud
+es $\sqrt{g_x^2+g_y^2}$ y la orientación sin signo,
+$\operatorname{atan2}(g_y,g_x)\bmod\pi$. En celdas de $7\times7$ píxeles, cada
+píxel vota con su magnitud en uno de 9 intervalos de $20^\circ$, sin interpolar.
+Las $4\times4$ celdas se agrupan en 9 bloques de $2\times2$ con paso de una
+celda, y el vector $\mathbf{v}$ de cada bloque (36 valores) se normaliza como
+$\mathbf{v}/\sqrt{\lVert\mathbf{v}\rVert_2^2+\varepsilon^2}$, con
+$\varepsilon=10^{-6}$. El descriptor tiene 324 valores.
+
+\textbf{HOG+LBP} concatena ambos descriptores (560 valores).
 
 \subsection{Clasificador}
+\label{sec:clasificador}
 % BORRADOR (Persona B): revisar y ajustar la redacción.
 Se implementó regresión logística con el esquema Uno vs Resto (OvR). Para cada
 una de las $K=7$ clases se entrena un clasificador binario independiente, con
@@ -118,10 +222,28 @@ están las siete. Debido al desbalance, el criterio principal es el F1 macro.
 \subsection{Comparación de representaciones}
 \begin{table}[!t]
 \caption{Métricas en validación por representación}
+\label{tab:repr}
 \centering
 \tabla{tabla_representaciones.tex}
 \end{table}
-% ESCRIBIR: qué se observa (incluida la línea base). No incluir test aquí.
+% BORRADOR (Persona A): comprobar las cifras contra la ejecución final en Colab.
+La Tabla~\ref{tab:repr} compara las cuatro representaciones con la configuración
+base. La línea base, que siempre predice nevus, ya alcanza una exactitud de
+0.669, pero su F1 macro es 0.115 y su exactitud balanceada, 0.143. Sin
+ponderación, las cuatro representaciones apenas superan esa exactitud (entre
+0.678 y 0.690) y ninguna acierta un solo caso de akiec, df o vasc. Al ponderar,
+el F1 macro sube a valores entre 0.236 y 0.262 y la exactitud balanceada, entre
+0.301 y 0.321, a cambio de que la exactitud caiga a entre 0.431 y 0.513.
+
+HOG+LBP quedó primera en F1 macro con y sin ponderación. En las versiones
+ponderadas le siguen LBP (0.245), los píxeles (0.241) y HOG (0.236). Solo 0.026
+separan a la mejor de la peor, y validación tiene apenas 12 dermatofibromas y 14
+lesiones vasculares, así que el orden entre las representaciones simples es poco
+firme. La diferencia se ve mejor en melanoma, donde el F1 es 0.361 con HOG+LBP,
+0.324 con LBP, 0.322 con píxeles y 0.234 con HOG. El costo bajó en todas las
+épocas en las ocho ejecuciones, y en la elegida (HOG+LBP ponderado) seguía
+descendiendo en la época 1000; la comparación corresponde, por tanto, a un modelo
+que aún no había convergido.
 
 \subsection{Efecto de los hiperparámetros}
 \begin{table}[!t]
@@ -166,16 +288,44 @@ están las siete. Debido al desbalance, el criterio principal es el F1 macro.
 
 \section{Discusión}
 % ESCRIBIR (0.5-1 página). "R1" a "R4" son las preguntas de reflexión del enunciado.
-% - R1 (Persona A): ¿por qué ganó esa representación? Relacionar la textura local
-%   (LBP) y los bordes (HOG) con los píxeles crudos. El enunciado plantea que HOG
-%   suele superar a LBP en lesiones: ¿ocurrió aquí? ¿Por qué sí o por qué no?
+
+% BORRADOR (Persona A, R1): revisar y ajustar la redacción.
+\textbf{Representaciones.} La mejor en validación fue la concatenación HOG+LBP.
+Una explicación posible es que los dos descriptores aportan información distinta:
+LBP resume cómo cambia la intensidad alrededor de cada píxel y HOG, hacia dónde
+apuntan los bordes en cada zona. Los resultados por clase de las versiones
+ponderadas apoyan en parte esta idea, ya que HOG supera a LBP en F1 en akiec, bcc
+y bkl, mientras que LBP lo supera en mel, nv, df y vasc. Aun así, la combinación
+no gana en todas las clases. Los píxeles conservan la intensidad absoluta, pero
+atan cada valor a una posición, y a un clasificador lineal le cuesta compensar
+que la lesión aparezca desplazada, rotada o con otro tamaño.
+
+Aunque se suele esperar que HOG supere a LBP en lesiones, aquí LBP obtuvo un F1
+macro algo mayor, con ponderación (0.245 frente a 0.236) y sin ella (0.189
+frente a 0.182). Puede influir que a $28\times28$ píxeles los bordes se ven
+difusos, que HOG solo dispone de 16 celdas y que la orientación de una lesión en
+la imagen es en buena medida arbitraria. LBP, en cambio, acumula los 676 píxeles
+interiores en cuatro regiones grandes. Son hipótesis que no se probaron por
+separado, y con diferencias tan pequeñas y un entrenamiento sin converger no se
+puede concluir que un descriptor sea mejor que el otro en general.
+
 % - R2 (Persona B): ¿qué clases costaron más y son las minoritarias? ¿OvR sesga
 %   hacia las clases con más muestras? ¿Cómo mitigarlo sin cambiar el algoritmo?
 %   Comparar con y sin ponderación.
 % - R3 (Persona B): en un entorno clínico, ¿priorizar exactitud, recall de
 %   melanoma o F1 macro? Justificar con los números.
-% - R4 (Persona A): ¿qué información se pierde al pasar a grises? ¿Habría ayudado
-%   el color?
+
+% BORRADOR (Persona A, R4): revisar y ajustar la redacción.
+\textbf{Color.} Al promediar los canales se pierden el tono y la saturación: dos
+píxeles de colores distintos con el mismo promedio quedan idénticos. El color es
+uno de los criterios que se usan en dermatoscopia, por ejemplo en la regla ABCD,
+porque ayuda a separar tonos rojizos, marrones, negros o azulados y a notar si
+una lesión mezcla varios. Las lesiones vasculares, que suelen ser rojas o
+violáceas, son un caso donde esa pérdida puede pesar. Es razonable esperar que
+el color ayude, por ejemplo con histogramas por canal añadidos a HOG+LBP o con
+LBP calculado en cada canal, pero no se midió. También aumentaría la dimensión y,
+con menos de cien imágenes en df y vasc, el riesgo de sobreajuste.
+
 % - Juntas: ¿los hiperparámetros de validación funcionaron en test? ¿Hubo
 %   sobreajuste? Limitaciones (28x28, desbalance, sin aumentación) y trabajo futuro.
 
